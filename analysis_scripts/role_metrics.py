@@ -382,7 +382,11 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
             "give_freq": action_freq.get("give", 0.0),
             "builder_freq": action_freq.get("create_artifact", 0.0)
             + action_freq.get("pickup_artifact", 0.0),
-            "communicator_score": msg_rate * adr,
+            # Additive (not multiplicative): a Communicator who only uses one
+            # channel (messages OR artifact distribution) still scores above
+            # silent peers. A multiplicative score collapses to 0 if either
+            # component is 0 — see smoke-test finding 2026-05-08.
+            "communicator_score": msg_rate + adr,
         }
     return out
 

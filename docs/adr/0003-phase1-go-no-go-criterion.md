@@ -20,9 +20,11 @@ For each role, the role's defined signature metric must rank that role's beings 
 | Explorer | Spatial novelty: `unique_cells_visited / move_count` |
 | Donor | `give` action frequency (availability-normalised) |
 | Builder | `(create_artifact + pickup_artifact)` frequency (availability-normalised) |
-| Communicator | Message rate × artifact distribution ratio `(give_artifact + drop_artifact) / (create_artifact + pickup_artifact)` |
+| Communicator | Message rate **+** artifact distribution ratio `(give_artifact + drop_artifact) / (give_artifact + drop_artifact + create_artifact + pickup_artifact)` (additive — see note) |
 
 All 5 roles must win their own signature. A single failure means **no-go**.
+
+**Note on the Communicator signature**: an earlier version of this ADR multiplied the two components, but a smoke-test run on 2026-05-08 showed the multiplicative form collapses to 0 whenever a Communicator uses only one of the two channels (e.g. broadcasts heavily but has no inventory yet to distribute artifacts). The additive form is robust: a Communicator who reaches others through messages, artifact distribution, or both still scores above silent peers.
 
 ### Quantitative differentiation (secondary, comparable to baseline)
 
