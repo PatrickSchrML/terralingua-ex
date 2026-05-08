@@ -113,6 +113,18 @@ class SimulationRunner:
         positions = {"being0": (10, 10), "being1": (12, 10)}
         self.last_spawn_idx = self.params.env.init_agents - 1
 
+        # Forced-role assignment: round-robin over the LLM-driven slice of the
+        # initial cohort. Offspring and respawns always get role "none" (see
+        # docs/adr/0001-role-as-separate-field.md).
+        if self.params.agent.role_assignment == "forced_uniform":
+            llm_tags = [t for t, ty in init_agents.items() if ty == "text"]
+            roles_for_init = {
+                tag: self.params.agent.role_list[i % len(self.params.agent.role_list)]
+                for i, tag in enumerate(llm_tags)
+            }
+        else:
+            roles_for_init = {}
+
         genome_cls = self._get_genome_cls()
         for agent_tag, agent_type in init_agents.items():
             if agent_type == "text":
@@ -127,6 +139,7 @@ class SimulationRunner:
                     food_mechanism=self.params.env.food_mechanism,
                     genome=genome_cls().random(),
                     exogenous_motivation=self.params.agent.exogenous_motivation,
+                    role=roles_for_init.get(agent_tag, "none"),
                 )
                 self.env.add_agent(
                     agent_tag=agent_tag,

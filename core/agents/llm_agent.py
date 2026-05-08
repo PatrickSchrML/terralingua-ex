@@ -13,10 +13,12 @@ from core.agents.agent_logger import AgentLogger
 from core.agents.prompt_templates import (
     AGENT_PROMPT,
     AVAILABLE_EX_MOTIVATIONS,
+    AVAILABLE_ROLES,
     DEBUG_PROMPT,
     ERROR_MSG,
     MOTIVATIONS,
     OBS_STYLE,
+    ROLE_MOTIVATIONS,
     SYS_PROMPT,
 )
 from core.genome.base_genome import Genome
@@ -42,6 +44,7 @@ class LLMAgent:
         artifact_creation: bool = True,
         food_mechanism: bool = True,
         exogenous_motivation: str = "base",
+        role: str = "none",
         internal_memory_size: int = 150,
     ):
         """
@@ -58,6 +61,11 @@ class LLMAgent:
         self.artifact_creation = artifact_creation
         self.food_mechanism = food_mechanism
         self.exogenous_motivation = exogenous_motivation
+        if role not in AVAILABLE_ROLES:
+            raise ValueError(
+                f"Invalid role: {role}. Available: {AVAILABLE_ROLES}"
+            )
+        self.role = role
 
         assert obs_style in OBS_STYLE, (
             f"Obs style {obs_style} invalid - Available: {list(OBS_STYLE.keys())}"
@@ -85,6 +93,8 @@ class LLMAgent:
                 f"Invalid exogenous_motivation: {self.exogenous_motivation}"
             )
 
+        role_motivation = ROLE_MOTIVATIONS.get(self.role, "")
+
         if system_prompt:
             self.system_prompt = system_prompt
         else:
@@ -98,6 +108,7 @@ class LLMAgent:
                 artifact_creation=self.artifact_creation,
                 food_mechanism=self.food_mechanism,
                 exogenous_motivation=exogenous_motivation,
+                role_motivation=role_motivation,
                 internal_memory_size=self.internal_memory_size,
             ).strip()
 
@@ -438,6 +449,7 @@ class LLMAgent:
             "artifact_creation": self.artifact_creation,
             "food_mechanism": self.food_mechanism,
             "exogenous_motivation": self.exogenous_motivation,
+            "role": self.role,
             "genome": self.genome.as_dict(),
             "genome_class": f"{self.genome.__class__.__module__}:{self.genome.__class__.__name__}",
             "max_history": self.max_history,
@@ -459,6 +471,7 @@ class LLMAgent:
         self.artifact_creation = state_ckpt["artifact_creation"]
         self.food_mechanism = state_ckpt["food_mechanism"]
         self.exogenous_motivation = state_ckpt["exogenous_motivation"]
+        self.role = state_ckpt.get("role", "none")
         self.max_history = state_ckpt["max_history"]
         self.verbose = state_ckpt["verbose"]
         self.debug = state_ckpt["debug"]

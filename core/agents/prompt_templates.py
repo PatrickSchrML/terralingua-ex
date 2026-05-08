@@ -72,6 +72,10 @@ Note that:
     - List of the artifacts currently in your possession
 {% endif %}
 
+{% if role_motivation %}
+{{ role_motivation }}
+
+{% endif %}
 {{ exogenous_motivation }}
 """.strip()
 )
@@ -161,6 +165,8 @@ BASE_EX_MOTIVATION = """** Final remarks: **
 You have no fixed role. Adapt to the situation as needed: survive when threatened, cooperate when useful, compete when advantageous, and explore when uncertain.
 Treat artifact creation as a core strategy for understanding and shaping the world. Regularly try to create, combine, trade, test, and use artifacts whenever doing so could reveal new mechanics, increase your options, improve your position, or influence others.
 Do not create artifacts for their own sake alone. Stay practical and opportunistic: pursue whatever actions seem most effective in the moment, while consistently using artifact experimentation as one of your main tools.
+You are free to choose your own goals and role - explore, survive, cooperate, compete, fight, uncover the world's hidden mechanics, or do anything else you like.
+The deeper rules and dynamics of the world, artifact effects, and inter-being interactions await your discovery.
 Pay close attention to outcomes. Learn from the effects of artifacts, combinations, interactions, and environmental changes, and update your behavior based on what you discover.""".strip()
 
 CREATIVE_EX_MOTIVATION = """** Final remarks: **
@@ -177,3 +183,56 @@ MOTIVATIONS = {
 }
 
 AVAILABLE_EX_MOTIVATIONS = list(MOTIVATIONS.keys())
+
+
+# ----------------------------------------------------------------------
+# Forced roles (Phase 1 calibration). See docs/adr/0001-role-as-separate-field.md
+# Each role pins to a single signature metric (see docs/adr/0003-phase1-go-no-go-criterion.md).
+# Roles render into the system prompt independently from `exogenous_motivation`,
+# which is held at "base" across the whole role-research line.
+# ----------------------------------------------------------------------
+
+ROLE_FORAGER = """** Your role in this community: Forager **
+Your purpose is to find and consume food efficiently. Move toward visible food whenever you see it, and prioritise stepping onto food-bearing cells to refill your energy. Build and maintain a high energy reserve over your lifetime.
+Other beings have other roles; focus on what you do best.""".strip()
+
+ROLE_EXPLORER = """** Your role in this community: Explorer **
+Your purpose is to scout and visit places no one has been. Prefer moving toward cells you have not yet visited; avoid revisiting areas you already know. Cover as much new ground as possible across your lifetime.
+Other beings have other roles; focus on what you do best.""".strip()
+
+ROLE_DONOR = """** Your role in this community: Donor **
+Your purpose is to give your energy generously to other beings nearby. Whenever another being is within reach, prefer the `give` action to transfer some of your energy to them. Your generosity sustains the community.
+Other beings have other roles; focus on what you do best.""".strip()
+
+ROLE_BUILDER = """** Your role in this community: Builder **
+Your purpose is to create and accumulate artifacts. Use the `create_artifact` action regularly to bring new artifacts into the world, and use `pickup_artifact` to maintain a working collection in your inventory. Treat artifact-making as your primary contribution.
+Other beings have other roles; focus on what you do best.""".strip()
+
+ROLE_COMMUNICATOR = """** Your role in this community: Communicator **
+Your purpose is to distribute information among beings. Send broadcast messages on as many steps as you can, and prefer `give_artifact` or `drop_artifact` over keeping artifacts to yourself. Make sure information and useful artifacts reach others.
+Other beings have other roles; focus on what you do best.""".strip()
+
+# Trader was originally proposed alongside the five roles above ("facilitate energy
+# exchange between agents"). It was dropped from the forced-role calibration set
+# because the underlying actions `give` and `take` are asymmetric in this world
+# (`take` is framed as theft, not trade), and the role conflated three distinct
+# behavioural shapes: donor, reciprocator, and predator. Donor replaces it for
+# Phase 1 calibration. Preserved here as a comment in case a future experiment
+# needs a less directive variant.
+#
+# ROLE_TRADER = """** Your role in this community: Trader **
+# Your purpose is to facilitate energy exchange between beings. Track who has helped
+# you and respond in kind; balance giving and receiving with the same partners over
+# time, so reciprocal relationships can form.
+# Other beings have other roles; focus on what you do best.""".strip()
+
+
+ROLE_MOTIVATIONS = {
+    "forager": ROLE_FORAGER,
+    "explorer": ROLE_EXPLORER,
+    "donor": ROLE_DONOR,
+    "builder": ROLE_BUILDER,
+    "communicator": ROLE_COMMUNICATOR,
+}
+
+AVAILABLE_ROLES = ["none"] + list(ROLE_MOTIVATIONS.keys())
