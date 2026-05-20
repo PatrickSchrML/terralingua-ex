@@ -20,6 +20,15 @@
 
 set -euo pipefail
 
+# Activate the conda env so the env's bin/ (which provides ffmpeg used
+# by the post-run video stitch) is on PATH for the python subprocess.
+# Override CONDA_BASE if your conda lives elsewhere.
+CONDA_BASE="${CONDA_BASE:-/Users/patrick/miniforge3}"
+CONDA_ENV="${CONDA_ENV:-terralinguia}"
+# shellcheck source=/dev/null
+source "${CONDA_BASE}/etc/profile.d/conda.sh"
+conda activate "${CONDA_ENV}"
+
 SEED_IDX="${1:-0}"
 EXP_NAME="phase1_forced_seed${SEED_IDX}"
 
