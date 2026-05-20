@@ -293,11 +293,18 @@ def compute_window_metrics(
     )
 
     # Spatial novelty (reconstructed positions).
+    # Fix A (ADR-0003 amend, 2026-05-08): exclude the starting cell from the
+    # unique-cells count. The starting cell is "visited" without a move being
+    # spent on it, so the original `cells_visited / moves_made` formula
+    # could exceed 1.0 and would inflate the novelty of short-lived beings
+    # (e.g. Donors who died at t=5 had novelty=1.5 because spawn cell counted).
     moves_made = sum(1 for s in steps if s.action == "move")
     positions = _reconstruct_positions(timeline.spawn_position, steps)
     visited = {p for p in positions if p is not None}
     cells_visited = len(visited)
-    spatial_novelty = (cells_visited / moves_made) if moves_made > 0 else 0.0
+    spatial_novelty = (
+        max(cells_visited - 1, 0) / moves_made if moves_made > 0 else 0.0
+    )
 
     # Energy intake per step.
     intake = _energy_intake(steps)
@@ -351,6 +358,13 @@ def windowed_metrics(
 # ----------------------------------------------------------------------
 
 
+# Fix B (ADR-0003 amend, 2026-05-08): require at least this many moves in a
+# window for that window to contribute to the spatial_novelty mean. Without
+# this, short-lived beings (e.g. Donors who die at t=5 with 2 moves) produce
+# spatial_novelty estimates that are pure noise and can swamp the role mean.
+MIN_MOVES_FOR_NOVELTY = 20
+
+
 def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
     """Mean of each scalar metric over a being's lifetime."""
     grouped: Dict[str, List[WindowMetrics]] = {}
@@ -370,12 +384,18 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
         }
         msg_rate = float(np.mean([m.message_rate for m in ms]))
         adr = float(np.mean([m.artifact_distribution_ratio for m in ms]))
+        # Fix B: only count windows with enough moves toward spatial_novelty.
+        novelty_windows = [
+            m.spatial_novelty for m in ms if m.moves_made >= MIN_MOVES_FOR_NOVELTY
+        ]
+        spatial_novelty = float(np.mean(novelty_windows)) if novelty_windows else 0.0
         out[tag] = {
             "role": ms[0].role,
             "action_freq": action_freq,
             "message_rate": msg_rate,
             "artifact_distribution_ratio": adr,
-            "spatial_novelty": float(np.mean([m.spatial_novelty for m in ms])),
+            "spatial_novelty": spatial_novelty,
+            "spatial_novelty_n_windows": len(novelty_windows),
             "energy_intake_per_step": float(
                 np.mean([m.energy_intake_per_step for m in ms])
             ),
