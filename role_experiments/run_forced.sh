@@ -36,7 +36,7 @@ python main.py \
     `# Experiment` \
     --exp_name              "${EXP_NAME}" \
     --exp_description       "Phase 1 forced-role calibration run, seed ${SEED_IDX}" \
-    --max_ts                1000 \
+    --max_ts                300 \
     \
     `# Agent LLM (local vLLM)` \
     --model                 "QWEN3.6A3" \
@@ -63,7 +63,7 @@ python main.py \
     `# eat actively; Donors funnel surplus to the other 6 beings). Scaled` \
     `# down from the 5-role tuning (init_food=300, spawn=3) now that fewer` \
     `# beings are direct eaters.` \
-    --init_food             200 \
+    --init_food             100 \
     --food_zones            3 \
     --food_spawn_rate       2 \
     --food_mechanism \
@@ -73,7 +73,7 @@ python main.py \
     --artifact_creation_cost 0 \
     --no-inert_artifacts \
     --no-reproduction_allowed \
-    --agent_lifespan        1000 \
+    --agent_lifespan        300 \
     \
     `# Run` \
     --max_parallel_workers  8 \
