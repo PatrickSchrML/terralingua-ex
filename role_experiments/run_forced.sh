@@ -6,9 +6,10 @@
 #   docs/adr/0002-forced-run-regime.md
 #   docs/adr/0003-phase1-go-no-go-criterion.md
 #
-# Fixed cohort (no reproduction, lifespan == max_ts) so the 20 forced
+# Fixed cohort (no reproduction, lifespan == max_ts) so the 10 forced
 # beings live the entire run and Phase 2a metrics get clean per-role
-# samples for the full duration.
+# samples for the full duration. Round-robin over 5 roles gives 2
+# beings per role — the minimum useful per-role sample.
 #
 # Local model via vLLM. Expects vLLM serving Qwen/Qwen3.6-35B-A3B on
 # at least one of the ports listed below. The router probes
@@ -26,7 +27,7 @@ python main.py \
     `# Experiment` \
     --exp_name              "${EXP_NAME}" \
     --exp_description       "Phase 1 forced-role calibration run, seed ${SEED_IDX}" \
-    --max_ts                3000 \
+    --max_ts                1000 \
     \
     `# Agent LLM (local vLLM)` \
     --model                 "QWEN3.6A3" \
@@ -47,7 +48,7 @@ python main.py \
     \
     `# Environment — fixed cohort regime per ADR-0002` \
     --grid_size             50 \
-    --init_agents           20 \
+    --init_agents           10 \
     --init_agent_energy     50 \
     --init_food             100 \
     --food_zones            1 \
@@ -58,7 +59,7 @@ python main.py \
     --artifact_creation_cost 0 \
     --no-inert_artifacts \
     --no-reproduction_allowed \
-    --agent_lifespan        3000 \
+    --agent_lifespan        1000 \
     \
     `# Run` \
     --max_parallel_workers  8 \
