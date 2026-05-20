@@ -52,6 +52,10 @@ ROLE_SIGNATURE = {
     "donor": "give_freq",
     "builder": "builder_freq",
     "communicator": "communicator_score",
+    # Provider is the only role that should score non-zero on BOTH intake and
+    # give simultaneously — pure Foragers hoard (give=0), pure Donors don't eat
+    # food (intake≈0). Multiplicative signature uniquely identifies Provider.
+    "provider": "provider_score",
 }
 
 
@@ -407,6 +411,15 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
             # silent peers. A multiplicative score collapses to 0 if either
             # component is 0 — see smoke-test finding 2026-05-08.
             "communicator_score": msg_rate + adr,
+            # Multiplicative (deliberately, unlike Communicator): Provider is
+            # defined as doing BOTH foraging and giving. Zero on either
+            # component is a legitimate signal that the being isn't acting as
+            # a Provider — not a sample-size artifact. Pure Foragers and pure
+            # Donors both score zero, leaving Provider as the unique winner.
+            "provider_score": (
+                float(np.mean([m.energy_intake_per_step for m in ms]))
+                * action_freq.get("give", 0.0)
+            ),
         }
     return out
 
