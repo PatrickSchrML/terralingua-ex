@@ -50,8 +50,12 @@ python main.py \
     --grid_size             50 \
     --init_agents           10 \
     --init_agent_energy     50 \
-    --init_food             100 \
-    --food_zones            1 \
+    `# A1 food economy: loosened so non-Forager roles can survive the` \
+    `# extended forced-cohort lifespan (see seed-0 attempt 2026-05-08:` \
+    `# all beings starved by step 253 under init_food=100/food_zones=1).` \
+    --init_food             300 \
+    --food_zones            3 \
+    --food_spawn_rate       3 \
     --food_mechanism \
     --vision_radius         6 \
     --dead_agent_food       "single" \
@@ -63,4 +67,4 @@ python main.py \
     \
     `# Run` \
     --max_parallel_workers  8 \
-    --no-save_video
+    --save_video

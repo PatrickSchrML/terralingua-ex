@@ -57,4 +57,4 @@ python main.py \
     \
     `# Run` \
     --max_parallel_workers  8 \
-    --no-save_video
+    --save_video
