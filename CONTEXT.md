@@ -19,12 +19,13 @@ _Avoid_: Mixing with **Role**.
 **Forced Role**:
 A role assigned at initialisation by injecting role-specific instructions into the being's system prompt. Used in Phase 1 to validate that role differentiation is measurable when ground-truth is known. The five forced roles are crisp and chosen so each pins to a distinguishable primary metric:
 
-  - **Forager** — move toward food; eat; share small amounts with Donors. Signal in energy intake.
+  - **Forager** — move toward food; eat; hoard (does not give energy away). Signal in food intake.
   - **Explorer** — move toward unvisited cells; signal in spatial novelty.
-  - **Donor** — supply-chain middleman: take energy from Foragers/Providers and distribute it to non-foragers (Builders, Communicators, Explorers). Self-preserving (waits until energy > 30 before giving). Signal in `give` action frequency.
   - **Builder** — accumulate and manipulate artifacts; signal in `create_artifact` + `pickup_artifact` frequency.
   - **Communicator** — distribute information; signal in additive message rate + artifact distribution ratio.
-  - **Provider** — combined Forager + Donor: collects its own food *and* shares surplus. The only role that scores non-zero on both intake and give. Signal in `energy_intake * give_freq`.
+  - **Provider** — collects its own food *and* shares surplus with non-foragers (Builders, Communicators, Explorers). Subsumes the retired Donor role (see ADR-0003). Signal in `food_intake * give_freq`.
+
+The earlier Donor role (a "pure conduit" that took from Foragers and redistributed to others without eating) was merged into Provider on 2026-05-21 because under self-preservation pressure Donors became indistinguishable from Providers — both ate food and shared surplus.
 
 **Emergent Role**:
 A role a being adopts without prompt-level instruction. The central object of study.

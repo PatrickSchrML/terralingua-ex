@@ -6,10 +6,11 @@
 #   docs/adr/0002-forced-run-regime.md
 #   docs/adr/0003-phase1-go-no-go-criterion.md
 #
-# Fixed cohort (no reproduction, lifespan == max_ts) so the 12 forced
+# Fixed cohort (no reproduction, lifespan == max_ts) so the 10 forced
 # beings live the entire run and Phase 2a metrics get clean per-role
-# samples for the full duration. Round-robin over 6 roles gives 2
+# samples for the full duration. Round-robin over 5 roles gives 2
 # beings per role — the minimum useful per-role sample.
+# (Donor merged into Provider on 2026-05-21; see ADR-0003.)
 #
 # Local model via vLLM. Expects vLLM serving Qwen/Qwen3.6-35B-A3B on
 # at least one of the ports listed below. The router probes
@@ -44,7 +45,7 @@ python main.py \
     \
     `# Roles (forced_uniform: round-robin assignment to the 20 initial beings)` \
     --role_assignment       "forced_uniform" \
-    --role_list             forager explorer donor builder communicator provider \
+    --role_list             forager explorer builder communicator provider \
     \
     `# Agents` \
     --exogenous_motivation  "base" \
@@ -57,13 +58,13 @@ python main.py \
     \
     `# Environment — fixed cohort regime per ADR-0002` \
     --grid_size             25 \
-    --init_agents           12 \
+    --init_agents           10 \
     --init_agent_energy     50 \
     `# Food economy tuned for the 6-role schema (2 Foragers + 2 Providers` \
     `# eat actively; Donors funnel surplus to the other 6 beings). Scaled` \
     `# down from the 5-role tuning (init_food=300, spawn=3) now that fewer` \
     `# beings are direct eaters.` \
-    --init_food             100 \
+    --init_food             30 \
     --food_zones            4 \
     --food_spawn_rate       3 \
     --food_mechanism \

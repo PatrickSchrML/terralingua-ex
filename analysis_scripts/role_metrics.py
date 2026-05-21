@@ -47,14 +47,13 @@ DISTRIBUTION_ACTIONS = ("give_artifact", "drop_artifact")
 # Per-role signature lookup for the Phase 1 verdict (ADR-0003).
 # Each entry says: which scalar metric must be highest for the role to pass.
 ROLE_SIGNATURE = {
-    "forager": "energy_intake_per_step",
+    "forager": "food_intake_per_step",
     "explorer": "spatial_novelty",
-    "donor": "give_freq",
     "builder": "builder_freq",
     "communicator": "communicator_score",
-    # Provider is the only role that should score non-zero on BOTH intake and
-    # give simultaneously — pure Foragers hoard (give=0), pure Donors don't eat
-    # food (intake≈0). Multiplicative signature uniquely identifies Provider.
+    # Provider subsumes the retired Donor role (see 2026-05-21 merge). It
+    # uniquely scores non-zero on the product of food_intake and give_freq:
+    # Foragers don't give (give_freq=0), and no other role eats AND gives.
     "provider": "provider_score",
 }
 
@@ -93,7 +92,9 @@ class WindowMetrics:
     message_rate: float
     artifact_distribution_ratio: float
     spatial_novelty: float
-    energy_intake_per_step: float
+    energy_intake_per_step: float  # total positive deltas (food + received gifts)
+    gift_intake_per_step: float  # received from GIFT_ENERGY events only
+    food_intake_per_step: float  # energy_intake_per_step - gift_intake_per_step
     cells_visited: int
     moves_made: int
 
@@ -243,6 +244,9 @@ def _energy_intake(steps: Sequence[StepRecord]) -> float:
 
     The env decrements 1 energy per turn unconditionally; food refills.
     Any positive jump (next.energy > prev.energy) is treated as intake.
+
+    Note: this conflates food intake with received gifts. Use
+    ``_received_gifts`` to subtract gift intake when needed.
     """
     intake = 0.0
     for prev, curr in zip(steps, steps[1:]):
@@ -252,8 +256,32 @@ def _energy_intake(steps: Sequence[StepRecord]) -> float:
     return intake
 
 
+def _received_gifts_by_window(
+    agent_events: dict, receiver_tag: str, window: Tuple[int, int]
+) -> float:
+    """Sum of GIFT_ENERGY amounts received by ``receiver_tag`` in [t0, t1).
+
+    Inverts the sender-side gift table in ``agent_events.json``:
+    each sender's ``gift`` list contains ``{time, target_tag, amount}``;
+    we accumulate amounts where ``target_tag == receiver_tag``.
+    """
+    t0, t1 = window
+    total = 0.0
+    for _sender, info in agent_events.items():
+        for g in info.get("gift", []) or []:
+            if g.get("target_tag") != receiver_tag:
+                continue
+            t = g.get("time")
+            if t is None or not (t0 <= t < t1):
+                continue
+            total += float(g.get("amount", 0) or 0)
+    return total
+
+
 def compute_window_metrics(
-    timeline: BeingTimeline, window: Tuple[int, int]
+    timeline: BeingTimeline,
+    window: Tuple[int, int],
+    agent_events: Optional[dict] = None,
 ) -> WindowMetrics:
     t0, t1 = window
     steps = [s for s in timeline.steps if t0 <= s.timestep < t1]
@@ -267,6 +295,8 @@ def compute_window_metrics(
             artifact_distribution_ratio=0.0,
             spatial_novelty=0.0,
             energy_intake_per_step=0.0,
+            gift_intake_per_step=0.0,
+            food_intake_per_step=0.0,
             cells_visited=0,
             moves_made=0,
         )
@@ -310,9 +340,21 @@ def compute_window_metrics(
         max(cells_visited - 1, 0) / moves_made if moves_made > 0 else 0.0
     )
 
-    # Energy intake per step.
+    # Energy intake per step (total positive deltas).
     intake = _energy_intake(steps)
     energy_intake_per_step = intake / max(1, len(steps))
+
+    # Subtract received gifts to isolate food intake. Without ``agent_events``
+    # we can only report total intake; food_intake equals total intake in
+    # that case (a conservative fallback).
+    if agent_events is not None:
+        gift_received = _received_gifts_by_window(
+            agent_events, timeline.agent_tag, window
+        )
+        gift_intake_per_step = gift_received / max(1, len(steps))
+    else:
+        gift_intake_per_step = 0.0
+    food_intake_per_step = max(energy_intake_per_step - gift_intake_per_step, 0.0)
 
     return WindowMetrics(
         agent_tag=timeline.agent_tag,
@@ -323,18 +365,26 @@ def compute_window_metrics(
         artifact_distribution_ratio=artifact_distribution_ratio,
         spatial_novelty=spatial_novelty,
         energy_intake_per_step=energy_intake_per_step,
+        gift_intake_per_step=gift_intake_per_step,
+        food_intake_per_step=food_intake_per_step,
         cells_visited=cells_visited,
         moves_made=moves_made,
     )
 
 
 def windowed_metrics(
-    timelines: Iterable[BeingTimeline], window_size: int = 100
+    timelines: Iterable[BeingTimeline],
+    window_size: int = 100,
+    agent_events: Optional[dict] = None,
 ) -> List[WindowMetrics]:
     """Compute metrics for non-overlapping windows of ``window_size`` steps.
 
     Window edges are derived from the union of all observed timesteps;
     beings that die mid-window contribute to the windows they touch.
+
+    If ``agent_events`` (the parsed ``agent_events.json``) is supplied,
+    gift intake is computed and food_intake_per_step is separable from
+    energy_intake_per_step.
     """
     timelines = list(timelines)
     all_t = [s.timestep for tl in timelines for s in tl.steps if s.timestep >= 0]
@@ -350,7 +400,7 @@ def windowed_metrics(
     out: List[WindowMetrics] = []
     for tl in timelines:
         for w in windows:
-            wm = compute_window_metrics(tl, w)
+            wm = compute_window_metrics(tl, w, agent_events=agent_events)
             if wm.moves_made == 0 and not wm.action_freq:
                 continue  # being absent from this window
             out.append(wm)
@@ -403,6 +453,12 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
             "energy_intake_per_step": float(
                 np.mean([m.energy_intake_per_step for m in ms])
             ),
+            "gift_intake_per_step": float(
+                np.mean([m.gift_intake_per_step for m in ms])
+            ),
+            "food_intake_per_step": float(
+                np.mean([m.food_intake_per_step for m in ms])
+            ),
             "give_freq": action_freq.get("give", 0.0),
             "builder_freq": action_freq.get("create_artifact", 0.0)
             + action_freq.get("pickup_artifact", 0.0),
@@ -412,12 +468,12 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
             # component is 0 — see smoke-test finding 2026-05-08.
             "communicator_score": msg_rate + adr,
             # Multiplicative (deliberately, unlike Communicator): Provider is
-            # defined as doing BOTH foraging and giving. Zero on either
-            # component is a legitimate signal that the being isn't acting as
-            # a Provider — not a sample-size artifact. Pure Foragers and pure
-            # Donors both score zero, leaving Provider as the unique winner.
+            # defined as doing BOTH foraging and giving. Uses food_intake (not
+            # total intake) so that Donors — whose intake is gift-only —
+            # cannot win Provider's signature by being good middlemen.
+            # See 2026-05-21 fix for the bug surfaced on the 25x25 run.
             "provider_score": (
-                float(np.mean([m.energy_intake_per_step for m in ms]))
+                float(np.mean([m.food_intake_per_step for m in ms]))
                 * action_freq.get("give", 0.0)
             ),
         }
@@ -592,7 +648,10 @@ def write_phase1_verdict(exp_dir: Path, window_size: int = 100) -> dict:
     """End-to-end: load run, compute metrics, write verdict to disk."""
     exp_dir = Path(exp_dir)
     params, timelines = load_run(exp_dir)
-    metrics = windowed_metrics(timelines, window_size=window_size)
+    agent_events = load_agent_events(exp_dir)
+    metrics = windowed_metrics(
+        timelines, window_size=window_size, agent_events=agent_events
+    )
     per_being = aggregate_per_being(metrics)
     verdict = phase1_verdict(per_being)
 
@@ -710,7 +769,10 @@ def _main():
 
     if args.cluster:
         _, timelines = load_run(args.exp_dir)
-        metrics = windowed_metrics(timelines, window_size=args.window_size)
+        agent_events = load_agent_events(args.exp_dir)
+        metrics = windowed_metrics(
+            timelines, window_size=args.window_size, agent_events=agent_events
+        )
         per_being = aggregate_per_being(metrics)
         out = cluster_baseline_fingerprints(per_being)
         out_dir = args.exp_dir / "role_metrics"

@@ -194,23 +194,26 @@ AVAILABLE_EX_MOTIVATIONS = list(MOTIVATIONS.keys())
 
 ROLE_FORAGER = """** Your role in this community: Forager **
 Your purpose is to find and consume food efficiently. Move toward visible food whenever you see it, and prioritise stepping onto food-bearing cells to refill your energy. Build and maintain a high energy reserve over your lifetime.
-You support the community by being well-fed: if a Donor approaches you and your energy is above 35, you may `give` them a small amount (5-10). Do not give to other beings — that is the Donor's job, not yours.
-Other beings have other roles; focus on what you do best.""".strip()
+Other beings have other roles; focus on what you do best — do not give your energy away.""".strip()
 
 ROLE_EXPLORER = """** Your role in this community: Explorer **
 Your purpose is to scout and visit places no one has been. Prefer moving toward cells you have not yet visited; avoid revisiting areas you already know. Cover as much new ground as possible across your lifetime.
 Other beings have other roles; focus on what you do best.""".strip()
 
-ROLE_DONOR = """** Your role in this community: Donor **
-Your purpose is to redistribute energy from beings who collect food (Foragers, Providers) to beings who focus on other tasks (Builders, Communicators, Explorers). You are the supply chain that lets non-foragers concentrate on their work without starving.
-You yourself rarely eat food directly — your task is to be a conduit.
-
-Strategy:
-  1. **Self-preservation first**: if your energy is below 25, focus on receiving energy. Move toward the nearest Forager or Provider and stay near them; they will give you energy when they have surplus. Do NOT give energy to anyone while your own energy is below 30.
-  2. **Source from Foragers and Providers**: those roles have spare energy. Approach them, stay close, accept what they offer.
-  3. **Distribute to non-foragers**: when your energy is above 30, `give` to Builders, Communicators, and Explorers nearby who have less energy than you. Do not give to other Donors, Foragers, or Providers.
-
-Other beings have other roles; focus on what you do best.""".strip()
+# Donor was retired on 2026-05-21 after the 25x25 forced run showed that
+# Donor and Provider became behaviourally indistinguishable: Donors with
+# self-preservation clauses ate food to survive, looking just like Providers.
+# Provider (merged role) now subsumes Donor's giving function. Donor is
+# preserved as a comment in case a future experiment wants to test a pure
+# non-eating conduit as a separate condition.
+#
+# ROLE_DONOR = """** Your role in this community: Donor **
+# Your purpose is to redistribute energy from beings who collect food
+# (Foragers, Providers) to beings who focus on other tasks. You are the
+# supply chain that lets non-foragers concentrate on their work without
+# starving. You yourself rarely eat food directly — your task is to be a
+# conduit.
+# ..."""
 
 ROLE_BUILDER = """** Your role in this community: Builder **
 Your purpose is to create and accumulate artifacts. Use the `create_artifact` action regularly to bring new artifacts into the world, and use `pickup_artifact` to maintain a working collection in your inventory. Treat artifact-making as your primary contribution.
@@ -221,14 +224,14 @@ Your purpose is to distribute information among beings. Send broadcast messages 
 Other beings have other roles; focus on what you do best.""".strip()
 
 ROLE_PROVIDER = """** Your role in this community: Provider **
-Your purpose is to feed the community. You are both a food-collector AND a distributor — you do both jobs at once. Unlike pure Foragers (who keep what they collect), you actively share. Unlike pure Donors (who do not eat food), you collect your own food.
+Your purpose is to feed the community. You are both a food-collector AND a distributor — you do both jobs at once. Unlike Foragers (who keep what they collect), you actively share your surplus with beings who don't focus on food.
 
 Strategy:
   1. Move toward visible food and step onto food cells to refill your energy.
   2. When your energy is above 30, `give` some of it to nearby beings who are below that level — Builders, Communicators, Explorers, or any being who looks low on energy.
   3. Continue collecting food while you distribute; do not let your own energy drop below 20.
 
-Your unique contribution is the combination — sustained eating with active sharing.
+Your unique contribution is the combination — sustained eating with active sharing. Without you, non-foraging beings would starve.
 Other beings have other roles; focus on what you do best.""".strip()
 
 # Trader was originally proposed alongside the five roles above ("facilitate energy
@@ -249,7 +252,6 @@ Other beings have other roles; focus on what you do best.""".strip()
 ROLE_MOTIVATIONS = {
     "forager": ROLE_FORAGER,
     "explorer": ROLE_EXPLORER,
-    "donor": ROLE_DONOR,
     "builder": ROLE_BUILDER,
     "communicator": ROLE_COMMUNICATOR,
     "provider": ROLE_PROVIDER,
