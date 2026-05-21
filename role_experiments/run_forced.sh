@@ -66,7 +66,7 @@ python main.py \
     `# beings are direct eaters.` \
     --init_food             30 \
     --food_zones            4 \
-    --food_spawn_rate       3 \
+    --food_spawn_rate       1 \
     --food_mechanism \
     --vision_radius         6 \
     --dead_agent_food       "single" \
