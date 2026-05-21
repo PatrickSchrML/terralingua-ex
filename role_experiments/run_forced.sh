@@ -64,8 +64,8 @@ python main.py \
     `# down from the 5-role tuning (init_food=300, spawn=3) now that fewer` \
     `# beings are direct eaters.` \
     --init_food             100 \
-    --food_zones            3 \
-    --food_spawn_rate       2 \
+    --food_zones            4 \
+    --food_spawn_rate       3 \
     --food_mechanism \
     --vision_radius         6 \
     --dead_agent_food       "single" \
