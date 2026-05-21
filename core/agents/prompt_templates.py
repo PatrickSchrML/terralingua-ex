@@ -194,7 +194,7 @@ AVAILABLE_EX_MOTIVATIONS = list(MOTIVATIONS.keys())
 
 ROLE_FORAGER = """** Your role in this community: Forager **
 Your purpose is to find and consume food efficiently. Move toward visible food whenever you see it, and prioritise stepping onto food-bearing cells to refill your energy. Build and maintain a high energy reserve over your lifetime.
-You support the community by being well-fed: if a Donor approaches you and your energy is high (above 50), you may `give` them a small amount (5-10). Do not give to other beings — that is the Donor's job, not yours.
+You support the community by being well-fed: if a Donor approaches you and your energy is above 35, you may `give` them a small amount (5-10). Do not give to other beings — that is the Donor's job, not yours.
 Other beings have other roles; focus on what you do best.""".strip()
 
 ROLE_EXPLORER = """** Your role in this community: Explorer **

@@ -56,7 +56,7 @@ python main.py \
     --no-use_colors \
     \
     `# Environment — fixed cohort regime per ADR-0002` \
-    --grid_size             50 \
+    --grid_size             25 \
     --init_agents           12 \
     --init_agent_energy     50 \
     `# Food economy tuned for the 6-role schema (2 Foragers + 2 Providers` \
