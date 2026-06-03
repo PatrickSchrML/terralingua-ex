@@ -51,14 +51,16 @@ python main.py \
     --no-use_colors \
     \
     `# Environment — matches the forced run (ADR-0002), reproduction off` \
-    --grid_size             25 \
+    --grid_size             35 \
     --init_agents           10 \
     --init_agent_energy     50 \
     --init_food             70 \
     --food_zones            4 \
     --food_spawn_rate       1 \
     --food_mechanism \
-    --vision_radius         6 \
+    `# Information-hard regime: matches the forced run (small vision + large` \
+    `# grid) so food is hard to find. Comparison stays apples-to-apples.` \
+    --vision_radius         3 \
     --dead_agent_food       "single" \
     --artifact_creation \
     --artifact_creation_cost 0 \

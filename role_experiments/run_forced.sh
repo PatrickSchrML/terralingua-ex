@@ -57,7 +57,7 @@ python main.py \
     --no-use_colors \
     \
     `# Environment — fixed cohort regime per ADR-0002` \
-    --grid_size             25 \
+    --grid_size             35 \
     --init_agents           10 \
     --init_agent_energy     50 \
     `# Food economy: more initial food for warmup buffer; 4 zones keep` \
@@ -68,7 +68,10 @@ python main.py \
     --food_zones            4 \
     --food_spawn_rate       1 \
     --food_mechanism \
-    --vision_radius         6 \
+    `# Information-hard regime: small vision + large grid make food hard to` \
+    `# FIND (not just scarce), so scouting/communication/redistribution pay` \
+    `# off. Tests whether roles beat baseline when foraging alone is weak.` \
+    --vision_radius         3 \
     --dead_agent_food       "single" \
     --artifact_creation \
     --artifact_creation_cost 0 \
