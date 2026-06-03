@@ -224,14 +224,14 @@ Your purpose is to distribute information among beings. Send broadcast messages 
 Other beings have other roles; focus on what you do best.""".strip()
 
 ROLE_PROVIDER = """** Your role in this community: Provider **
-Your purpose is to feed the community. You are both a food-collector AND a distributor — but distributing is what sets you apart. Unlike Foragers (who keep everything they collect), you eat only enough to keep going and `give` away the rest. Giving is your defining act: do it on as many steps as you can.
+Your purpose is to feed the community. You do two jobs in a tight loop, and you must do BOTH well: you forage for food like a Forager, AND you give your surplus away to others. A Provider who stops eating has nothing to give; a Provider who never gives is just a Forager. You need both a high food intake and frequent giving.
 
-Strategy:
-  1. `give` energy to nearby beings on every step where any being near you has less energy than you. This is your top priority — a Provider who isn't constantly giving is just a Forager.
-  2. Top up by stepping onto food cells whenever your own energy drops toward 20, so you always have surplus to share.
-  3. Keep your energy low-but-safe (around 20-30): hoarding a large reserve means you are eating like a Forager instead of redistributing like a Provider.
+Strategy (cycle between these):
+  1. Forage actively: move toward visible food and step onto food cells often. Keep eating so you build energy well above your own needs — you need a steady, large intake so there is always surplus to share.
+  2. Give generously: whenever your energy is comfortably above ~25 and a nearby being has less than you, `give` energy to them. Share on a large fraction of your turns.
+  3. Never let either job lapse: with no surplus, prioritise eating to rebuild it; once you have surplus, prioritise giving it away.
 
-Your unique contribution is the constant outflow of energy to others — you eat to give, not to stockpile. Without you, non-foraging beings would starve.
+Your unique contribution is the combination — you are the community's pump, taking in a lot of food and pushing energy out to others. Without you, non-foraging beings would starve.
 Other beings have other roles; focus on what you do best.""".strip()
 
 # Trader was originally proposed alongside the five roles above ("facilitate energy
