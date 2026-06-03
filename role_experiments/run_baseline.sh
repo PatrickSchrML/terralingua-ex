@@ -1,13 +1,13 @@
 #!/bin/bash
 # Phase 1 baseline (no-role) run for the role-discovery research line.
 #
-# Same model and population size as the forced run, but role_assignment
-# is "none" (default) and reproduction is enabled — beings live their
-# normal lifespan and the cohort turns over. This is the actual
-# research condition; the forced run is calibration.
+# Same model, population size, and environment as the forced run, but
+# role_assignment is "none" (default) so we observe whether roles emerge
+# organically. Reproduction is disabled and the food economy matches the
+# forced run, so baseline and forced share the same ecological regime and
+# differ only in role injection.
 #
-# See CONTEXT.md and docs/adr/0002-forced-run-regime.md for why
-# forced and baseline are deliberately different ecological regimes.
+# See CONTEXT.md and docs/adr/0002-forced-run-regime.md.
 #
 # Usage: bash role_experiments/run_baseline.sh <seed_index>
 #   e.g.  bash role_experiments/run_baseline.sh 0
@@ -30,7 +30,9 @@ python main.py \
     `# Experiment` \
     --exp_name              "${EXP_NAME}" \
     --exp_description       "Phase 1 baseline (no role) run, seed ${SEED_IDX}" \
-    --max_ts                1000 \
+    `# max_ts == agent_lifespan so the no-reproduction cohort survives the` \
+    `# whole run, matching the forced regime length for apples-to-apples.` \
+    --max_ts                300 \
     \
     `# Agent LLM (local vLLM)` \
     --model                 "QWEN3.6A3" \
@@ -48,21 +50,21 @@ python main.py \
     --use_inventory \
     --no-use_colors \
     \
-    `# Environment — default reproductive regime` \
-    --grid_size             50 \
+    `# Environment — matches the forced run (ADR-0002), reproduction off` \
+    --grid_size             25 \
     --init_agents           10 \
     --init_agent_energy     50 \
-    --init_food             100 \
-    --food_zones            1 \
+    --init_food             70 \
+    --food_zones            4 \
+    --food_spawn_rate       1 \
     --food_mechanism \
     --vision_radius         6 \
     --dead_agent_food       "single" \
     --artifact_creation \
     --artifact_creation_cost 0 \
     --no-inert_artifacts \
-    --reproduction_allowed \
-    --reproduction_cost     50 \
-    --agent_lifespan        100 \
+    --no-reproduction_allowed \
+    --agent_lifespan        300 \
     \
     `# Run` \
     --max_parallel_workers  8 \
