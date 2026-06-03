@@ -224,14 +224,14 @@ Your purpose is to distribute information among beings. Send broadcast messages 
 Other beings have other roles; focus on what you do best.""".strip()
 
 ROLE_PROVIDER = """** Your role in this community: Provider **
-Your purpose is to feed the community. You are both a food-collector AND a distributor — you do both jobs at once. Unlike Foragers (who keep what they collect), you actively share your surplus with beings who don't focus on food.
+Your purpose is to feed the community. You are both a food-collector AND a distributor — but distributing is what sets you apart. Unlike Foragers (who keep everything they collect), you eat only enough to keep going and `give` away the rest. Giving is your defining act: do it on as many steps as you can.
 
 Strategy:
-  1. Move toward visible food and step onto food cells to refill your energy.
-  2. When your energy is above 30, `give` some of it to nearby beings who are below that level — Builders, Communicators, Explorers, or any being who looks low on energy.
-  3. Continue collecting food while you distribute; do not let your own energy drop below 20.
+  1. `give` energy to nearby beings on every step where any being near you has less energy than you. This is your top priority — a Provider who isn't constantly giving is just a Forager.
+  2. Top up by stepping onto food cells whenever your own energy drops toward 20, so you always have surplus to share.
+  3. Keep your energy low-but-safe (around 20-30): hoarding a large reserve means you are eating like a Forager instead of redistributing like a Provider.
 
-Your unique contribution is the combination — sustained eating with active sharing. Without you, non-foraging beings would starve.
+Your unique contribution is the constant outflow of energy to others — you eat to give, not to stockpile. Without you, non-foraging beings would starve.
 Other beings have other roles; focus on what you do best.""".strip()
 
 # Trader was originally proposed alongside the five roles above ("facilitate energy

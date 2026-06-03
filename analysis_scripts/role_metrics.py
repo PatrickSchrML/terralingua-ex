@@ -47,7 +47,12 @@ DISTRIBUTION_ACTIONS = ("give_artifact", "drop_artifact")
 # Per-role signature lookup for the Phase 1 verdict (ADR-0003).
 # Each entry says: which scalar metric must be highest for the role to pass.
 ROLE_SIGNATURE = {
-    "forager": "food_intake_per_step",
+    # food_intake gated by (1 - give_freq): a Forager keeps what it collects
+    # (give_freq=0, so score == food_intake), but a Provider — a heavy eater
+    # who also gives — gets dampened. With only 2 beings/role, a lucky Provider
+    # could out-eat the Forager and steal its signature (seed 1, 2026-06-03);
+    # the gate restores separation without touching pure-Forager scores.
+    "forager": "forager_score",
     "explorer": "spatial_novelty",
     "builder": "builder_freq",
     "communicator": "communicator_score",
@@ -460,8 +465,21 @@ def aggregate_per_being(metrics: List[WindowMetrics]) -> Dict[str, dict]:
                 np.mean([m.food_intake_per_step for m in ms])
             ),
             "give_freq": action_freq.get("give", 0.0),
-            "builder_freq": action_freq.get("create_artifact", 0.0)
-            + action_freq.get("pickup_artifact", 0.0),
+            # Forager signature: food_intake gated by how little it gives away.
+            # Pure Foragers never give (give_freq=0 -> score == food_intake);
+            # Providers who happen to out-eat the Forager are dampened by their
+            # own give_freq. Mirrors provider_score's multiplicative design.
+            "forager_score": (
+                float(np.mean([m.food_intake_per_step for m in ms]))
+                * (1.0 - action_freq.get("give", 0.0))
+            ),
+            # create_artifact ONLY — not + pickup_artifact. Communicators are
+            # prompted to pickup_artifact before redistributing it, so adding
+            # pickup let them out-score Builders on their own signature in
+            # every Phase 1 seed (2026-06-03). Only Builders are motivated to
+            # bring NEW artifacts into the world, so create alone is the clean
+            # Builder signal; Communicators score ~0 on it.
+            "builder_freq": action_freq.get("create_artifact", 0.0),
             # Additive (not multiplicative): a Communicator who only uses one
             # channel (messages OR artifact distribution) still scores above
             # silent peers. A multiplicative score collapses to 0 if either

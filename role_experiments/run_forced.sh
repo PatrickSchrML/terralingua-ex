@@ -60,11 +60,11 @@ python main.py \
     --grid_size             25 \
     --init_agents           10 \
     --init_agent_energy     50 \
-    `# Food economy tuned for the 6-role schema (2 Foragers + 2 Providers` \
-    `# eat actively; Donors funnel surplus to the other 6 beings). Scaled` \
-    `# down from the 5-role tuning (init_food=300, spawn=3) now that fewer` \
-    `# beings are direct eaters.` \
-    --init_food             30 \
+    `# Food economy: more initial food for warmup buffer; 4 zones keep` \
+    `# food spatially dispersed so Explorer beings see genuine novelty.` \
+    `# food_zones=2 clustered food too tightly — Explorer failed to` \
+    `# differentiate. Low spawn rate (1) keeps food scarce after warmup.` \
+    --init_food             70 \
     --food_zones            4 \
     --food_spawn_rate       1 \
     --food_mechanism \
