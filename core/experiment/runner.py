@@ -35,6 +35,14 @@ class SimulationRunner:
 
         run_cfg = self.params.run
         self.exp_logdir = Path(run_cfg.save_root) / "logs" / run_cfg.exp_name  # type: ignore
+        # Start a non-resume run from a clean directory. The per-agent JSONL
+        # logs (agent_logger), env event log, and token counts are all opened
+        # in append mode, so reusing an exp_name without clearing would
+        # concatenate the previous run's records onto the new ones and the
+        # analyser would read both as one timeline (intake double-counted,
+        # spurious deltas at the seam). Resume runs must keep their history.
+        if not self.resume and self.exp_logdir.exists():
+            shutil.rmtree(self.exp_logdir)
         os.makedirs(self.exp_logdir, exist_ok=True)
         self.checkpointer = CheckpointManager(self.exp_logdir)
 
