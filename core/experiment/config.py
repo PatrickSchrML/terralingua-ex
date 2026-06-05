@@ -69,9 +69,20 @@ class AgentConfig:
                 "Role assignment policy for the initial cohort. "
                 "'none' = no roles (baseline). "
                 "'forced_uniform' = round-robin assignment from `role_list` over the initial cohort. "
+                "'free' = beings see the full role menu and self-assign, switching roles over the run. "
                 "Offspring and respawned beings always have role 'none'."
             ),
-            "choices": ["none", "forced_uniform"],
+            "choices": ["none", "forced_uniform", "free"],
+        },
+    )
+    role_reprompt_interval: int = field(
+        default=25,
+        metadata={
+            "help": (
+                "Free-assignment only: every N steps a being is explicitly "
+                "re-prompted to reconsider its role. The per-step `role` field "
+                "lets it switch any turn; this nudge forces deliberate review."
+            )
         },
     )
     role_list: List[str] = field(
@@ -102,8 +113,8 @@ class AgentConfig:
             f"Exogenous motivation must be one of {AVAILABLE_EX_MOTIVATIONS}, got {self.exogenous_motivation}"
         )
 
-        assert self.role_assignment in {"none", "forced_uniform"}, (
-            f"role_assignment must be one of {{'none', 'forced_uniform'}}, "
+        assert self.role_assignment in {"none", "forced_uniform", "free"}, (
+            f"role_assignment must be one of {{'none', 'forced_uniform', 'free'}}, "
             f"got {self.role_assignment}"
         )
         for role in self.role_list:

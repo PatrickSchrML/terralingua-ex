@@ -35,6 +35,7 @@ class AgentLogger:
         time: str,
         internal_memory: str,
         input_prompt: str,
+        role: str = "none",
     ):
         """
         Record the agent’s observation and action, both in a live file and in-memory dictionary.
@@ -52,6 +53,7 @@ class AgentLogger:
             "internal_memory": internal_memory,
             "available_actions": available_actions,
             "input_prompt": input_prompt,
+            "role": role,
         }
 
         # Save line to file

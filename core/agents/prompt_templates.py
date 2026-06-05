@@ -118,6 +118,11 @@ Previous INTERNAL MEMORY:
 
 === Available Actions & Params ===
 {{ actions }}
+{% if free_role %}
+
+=== Your role ===
+{{ role_switch_instruction }}
+{% endif %}
 
 === Reply Format ===
 Please answer *exactly* in this json format (Do NOT include any other text outside of the JSON object):
@@ -127,6 +132,9 @@ Please answer *exactly* in this json format (Do NOT include any other text outsi
     action: "<one of {{ action_keys }}>"
     message: "<your broadcasted message, or leave blank>"
     params: <json dict of the action parameters, e.g. {"target":"being1","amount":15}>
+    {% if free_role %}
+    role: "<one of {{ role_choices }}> — the role you are playing this turn"
+    {% endif %}
     {% if use_internal_memory %}
     internal_memory: "<internal memory object containing things you wish to remember in the next turn. Limited to 600 tokens. Keep it concise.>"
     {% endif %}
@@ -258,3 +266,45 @@ ROLE_MOTIVATIONS = {
 }
 
 AVAILABLE_ROLES = ["none"] + list(ROLE_MOTIVATIONS.keys())
+
+
+# ---------------------------------------------------------------------------
+# Free role assignment (self-selection condition).
+#
+# Unlike the forced condition (one role baked in for life), free beings see
+# the whole role menu and choose which role to play, re-choosing as the
+# situation changes. The hypothesis is that adaptive self-assignment beats
+# both forced roles and no roles: a being can be an Explorer while the map is
+# unknown, then become a Forager or Provider once exploration stops paying off.
+# ---------------------------------------------------------------------------
+
+ROLE_FREE_INTRO = """** Choosing your role in this community **
+This community works best through a division of labour. Below are the roles a being can take on. You are free to ADOPT any one of them, and to SWITCH to a different one whenever the situation changes — roles are situational, not permanent. For example, an Explorer is valuable while the world is unknown, but once everything nearby is explored that being is better off switching to a role that is still needed.
+
+Pick the single role that you judge most useful for yourself and the community right now. The available roles are:""".strip()
+
+ROLE_FREE_SWITCH_INSTRUCTION = Template(
+    """Your current role is "{{ current_role }}". Every turn, include a `role` field in your reply set to exactly one of [{{ role_choices }}]. Keep the same role while it still serves you, and switch when a different role would help you or the community more.""".strip()
+)
+
+
+def build_free_role_motivation() -> str:
+    """Assemble the static role menu shown to free (self-assigning) beings.
+
+    This goes into the system prompt (rendered once), so it holds only the
+    intro and the role descriptions. The switch instruction and current role
+    live in the per-step prompt (AGENT_PROMPT), because the current role
+    changes over the run.
+    """
+    menu = "\n\n".join(ROLE_MOTIVATIONS[r] for r in ROLE_MOTIVATIONS)
+    return f"{ROLE_FREE_INTRO}\n\n{menu}"
+
+
+# Periodic nudge (rendered every `role_reprompt_interval` steps) that forces a
+# free being to deliberately reconsider its role rather than coast on inertia.
+ROLE_REFLECTION_PROMPT = Template(
+    """
+=== Role check ===
+Pause and reconsider your role. Your current role is "{{ current_role }}". Given what you now know about the world and the community's needs (e.g. is the map still worth exploring? is food scarce? are others starving?), is this still the most useful role for you — or should you switch? Set the `role` field in your reply accordingly (one of [{{ role_choices }}]).
+""".strip()
+)

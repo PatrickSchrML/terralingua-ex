@@ -148,6 +148,8 @@ class SimulationRunner:
                     genome=genome_cls().random(),
                     exogenous_motivation=self.params.agent.exogenous_motivation,
                     role=roles_for_init.get(agent_tag, "none"),
+                    free_role=self.params.agent.role_assignment == "free",
+                    role_reprompt_interval=self.params.agent.role_reprompt_interval,
                 )
                 self.env.add_agent(
                     agent_tag=agent_tag,
