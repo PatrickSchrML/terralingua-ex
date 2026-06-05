@@ -39,15 +39,26 @@ The degree to which a being's outputs (messages, given/dropped artifacts) change
 ## Relationships
 
 - A **Being** has at most one **Role** at a time. A role can change over the being's lifetime.
-- A **Forced Role** is set on initial beings only. **Offspring and respawned beings have no forced role** — they start as "free" beings whether or not their parent had one. This decouples role from lineage and from genome so that any observed parent-child similarity in Phase 2b can be attributed to genome inheritance or social learning, not to a shared role prompt.
+- A **Forced Role** is set on initial beings only. **Offspring and respawned beings have no forced role** — they start as role-less ("none") beings whether or not their parent had one. This decouples role from lineage and from genome so that any observed parent-child similarity in Phase 2b can be attributed to genome inheritance or social learning, not to a shared role prompt. (Note: "role-less" here means role "none"; do not confuse with the **free condition** below, where beings actively self-assign roles.)
 - **Role**, **Exogenous Motivation**, and **Genome** are three orthogonal axes:
   - **Role**: set at init for some beings (forced experiments) or never (baseline). Not inherited.
   - **Exogenous Motivation**: held constant at `base` across the whole role-research line.
   - **Genome**: random at the initial population; offspring inherit a mutated copy of their parent's genome (existing mechanism, unchanged).
 
+## Experimental conditions
+
+Three conditions differ only in the `role_assignment` setting; the environment is held identical so the comparison is apples-to-apples.
+
+- **baseline** (`none`): no roles. Open-ended motivation. The control.
+- **forced** (`forced_uniform`): initial beings round-robin-assigned to the 5 roles for life.
+- **free** (`free`): beings see the full role menu and **self-assign**, switching any turn (per-step `role` field) with a periodic reflection nudge (`role_reprompt_interval`, default 25 steps). This is the adaptive condition.
+
+The headline question is which condition best sustains the community, measured by **mean longevity** (see `analysis_scripts/community_metrics.py`). First result (ADR-0004): free > baseline > forced — but free wins by beings collapsing to Forager, not by adaptive specialisation.
+
 ## Flagged ambiguities
 
 - "Role" vs. "Exogenous Motivation": resolved — distinct concepts with separate fields on the being. Exogenous motivation stays at `base` for role experiments.
+- "role-less" (role "none", e.g. offspring) vs. the "free" condition (beings self-assign roles): resolved — distinct. See Relationships and Experimental conditions above.
 
 ## Operational notes
 
