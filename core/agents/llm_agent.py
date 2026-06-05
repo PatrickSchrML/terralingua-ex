@@ -13,11 +13,16 @@ from core.agents.agent_logger import AgentLogger
 from core.agents.prompt_templates import (
     AGENT_PROMPT,
     AVAILABLE_EX_MOTIVATIONS,
+    AVAILABLE_ROLES,
     DEBUG_PROMPT,
     ERROR_MSG,
     MOTIVATIONS,
     OBS_STYLE,
+    ROLE_FREE_SWITCH_INSTRUCTION,
+    ROLE_MOTIVATIONS,
+    ROLE_REFLECTION_PROMPT,
     SYS_PROMPT,
+    build_free_role_motivation,
 )
 from core.genome.base_genome import Genome
 from core.genome.ocean_5 import Genome as Ocean5Genome
@@ -42,6 +47,9 @@ class LLMAgent:
         artifact_creation: bool = True,
         food_mechanism: bool = True,
         exogenous_motivation: str = "base",
+        role: str = "none",
+        free_role: bool = False,
+        role_reprompt_interval: int = 25,
         internal_memory_size: int = 150,
     ):
         """
@@ -58,6 +66,16 @@ class LLMAgent:
         self.artifact_creation = artifact_creation
         self.food_mechanism = food_mechanism
         self.exogenous_motivation = exogenous_motivation
+        if role not in AVAILABLE_ROLES:
+            raise ValueError(
+                f"Invalid role: {role}. Available: {AVAILABLE_ROLES}"
+            )
+        self.role = role
+        # Free (self-assigning) beings see the whole role menu and may switch
+        # role each turn; role_choices are the 5 real roles they pick among.
+        self.free_role = free_role
+        self.role_reprompt_interval = role_reprompt_interval
+        self.role_choices = list(ROLE_MOTIVATIONS.keys())
 
         assert obs_style in OBS_STYLE, (
             f"Obs style {obs_style} invalid - Available: {list(OBS_STYLE.keys())}"
@@ -78,31 +96,64 @@ class LLMAgent:
         self.logger.save_genome(agent_tag=self.agent_tag, genome=self.genome.as_dict())
         self.debug = debug
 
-        try:
-            exogenous_motivation = MOTIVATIONS[self.exogenous_motivation]
-        except KeyError:
+        if self.exogenous_motivation not in MOTIVATIONS:
             raise ValueError(
                 f"Invalid exogenous_motivation: {self.exogenous_motivation}"
             )
 
-        if system_prompt:
-            self.system_prompt = system_prompt
+        self._fixed_system_prompt = system_prompt
+        self._build_system_prompt()
+
+    def _build_system_prompt(self):
+        """(Re)render the system prompt for the current role.
+
+        Free beings see the whole role menu (build_free_role_motivation);
+        forced/none beings see the single description for their role. Called
+        at construction and again by set_role() when a free being switches,
+        so the system prompt always reflects the active role.
+        """
+        if self._fixed_system_prompt:
+            self.system_prompt = self._fixed_system_prompt
+            return
+
+        if self.free_role:
+            role_motivation = build_free_role_motivation()
         else:
-            self.system_prompt = SYS_PROMPT.render(
-                agent_name=self.agent_name,
-                short_obs_descr=OBS_STYLE[self.obs_style]["short"],
-                obs_style=self.obs_style,
-                detailed_obs_descr=OBS_STYLE[self.obs_style]["detail"],
-                use_internal_memory=self.use_internal_memory,
-                use_inventory=self.use_inventory,
-                artifact_creation=self.artifact_creation,
-                food_mechanism=self.food_mechanism,
-                exogenous_motivation=exogenous_motivation,
-                internal_memory_size=self.internal_memory_size,
-            ).strip()
+            role_motivation = ROLE_MOTIVATIONS.get(self.role, "")
+
+        self.system_prompt = SYS_PROMPT.render(
+            agent_name=self.agent_name,
+            short_obs_descr=OBS_STYLE[self.obs_style]["short"],
+            obs_style=self.obs_style,
+            detailed_obs_descr=OBS_STYLE[self.obs_style]["detail"],
+            use_internal_memory=self.use_internal_memory,
+            use_inventory=self.use_inventory,
+            artifact_creation=self.artifact_creation,
+            food_mechanism=self.food_mechanism,
+            exogenous_motivation=MOTIVATIONS[self.exogenous_motivation],
+            role_motivation=role_motivation,
+            internal_memory_size=self.internal_memory_size,
+        ).strip()
 
         if self.debug:
             self.system_prompt += "\n" + DEBUG_PROMPT.strip()
+
+    def set_role(self, role: str):
+        """Adopt a new role (free-assignment condition).
+
+        No-op if the role is unchanged. For free beings the menu is static in
+        the system prompt, so a rebuild isn't strictly required, but we keep
+        self.role authoritative for logging and analysis.
+        """
+        if role == self.role:
+            return
+        if role not in AVAILABLE_ROLES:
+            if self.verbose >= 1:
+                print(f"{self.agent_tag}: ignoring invalid role '{role}'")
+            return
+        self.role = role
+        if not self.free_role:
+            self._build_system_prompt()
 
     def select_action(
         self,
@@ -127,6 +178,20 @@ class LLMAgent:
             info=info,
             available_actions=available_actions,
         )
+
+        # Periodic role-reflection nudge (free-assignment condition): every
+        # role_reprompt_interval steps, force a deliberate reconsideration so
+        # beings re-allocate as the situation changes instead of coasting.
+        if (
+            self.free_role
+            and self.role_reprompt_interval > 0
+            and time > 0
+            and time % self.role_reprompt_interval == 0
+        ):
+            prompt += "\n\n" + ROLE_REFLECTION_PROMPT.render(
+                current_role=self.role,
+                role_choices=", ".join(self.role_choices),
+            )
 
         chat_params = chat_params if chat_params is not None else {"model": "o4-mini"}
         post_prompt = chat_params.pop("post_prompt", None)
@@ -159,9 +224,15 @@ class LLMAgent:
             # Parse action
             # ---------------------------
             try:
-                act, message, params, internal_memory, reasoning = self._parse_response(
-                    text, available_actions=available_actions
+                act, message, params, internal_memory, reasoning, role = (
+                    self._parse_response(
+                        text, available_actions=available_actions
+                    )
                 )
+                # Free beings declare their role each turn; apply it (a missing
+                # or unchanged role just carries the current one forward).
+                if self.free_role and role is not None:
+                    self.set_role(role)
                 self.history.append((formatted_obs, act, message, params, info))
                 self.history = self.history[-self.max_history :]
                 self.internal_memory = internal_memory
@@ -225,6 +296,7 @@ class LLMAgent:
             internal_memory=self.internal_memory,
             time=str(time),
             input_prompt=prompt,
+            role=self.role,
         )
         # ---------------------------
         return action
@@ -348,12 +420,22 @@ class LLMAgent:
             use_internal_memory=self.use_internal_memory,
             use_inventory=self.use_inventory,
             food_mechanism=self.food_mechanism,
+            free_role=self.free_role,
+            role_choices=", ".join(self.role_choices),
+            role_switch_instruction=(
+                ROLE_FREE_SWITCH_INSTRUCTION.render(
+                    current_role=self.role,
+                    role_choices=", ".join(self.role_choices),
+                )
+                if self.free_role
+                else ""
+            ),
         )
         return prompt
 
     def _parse_response(
         self, text: str, available_actions: dict
-    ) -> Tuple[str, str, Dict, str, str | None]:
+    ) -> Tuple[str, str, Dict, str, str | None, str | None]:
         response = text.split("</think>")
         if len(response) == 2:
             reasoning = response[0].strip()
@@ -389,6 +471,10 @@ class LLMAgent:
         action = data.get("action", "")
         message = data.get("message", "")
         params = data.get("params", {})
+        # Optional in free-assignment mode; None when absent (carry role over).
+        role = data.get("role", None)
+        if role is not None:
+            role = str(role).strip().lower()
         internal_memory = data.get("internal_memory", "")
         internal_memory = self.validate_internal_memory(internal_memory)
 
@@ -411,7 +497,7 @@ class LLMAgent:
                 f"Incorrect action parameters. Expected keys {exp_keys}; got {set(params.keys())}. Params: {params}"
             )
 
-        return action, message, params, internal_memory, reasoning
+        return action, message, params, internal_memory, reasoning, role
 
     def validate_internal_memory(self, internal_memory: str) -> str:
         """Ensure internal memory is within token limits."""
@@ -438,6 +524,9 @@ class LLMAgent:
             "artifact_creation": self.artifact_creation,
             "food_mechanism": self.food_mechanism,
             "exogenous_motivation": self.exogenous_motivation,
+            "role": self.role,
+            "free_role": self.free_role,
+            "role_reprompt_interval": self.role_reprompt_interval,
             "genome": self.genome.as_dict(),
             "genome_class": f"{self.genome.__class__.__module__}:{self.genome.__class__.__name__}",
             "max_history": self.max_history,
@@ -459,6 +548,10 @@ class LLMAgent:
         self.artifact_creation = state_ckpt["artifact_creation"]
         self.food_mechanism = state_ckpt["food_mechanism"]
         self.exogenous_motivation = state_ckpt["exogenous_motivation"]
+        self.role = state_ckpt.get("role", "none")
+        self.free_role = state_ckpt.get("free_role", False)
+        self.role_reprompt_interval = state_ckpt.get("role_reprompt_interval", 25)
+        self.role_choices = list(ROLE_MOTIVATIONS.keys())
         self.max_history = state_ckpt["max_history"]
         self.verbose = state_ckpt["verbose"]
         self.debug = state_ckpt["debug"]

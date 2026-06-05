@@ -3,7 +3,12 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from typing import List, Tuple
 
-from core.agents.prompt_templates import AVAILABLE_EX_MOTIVATIONS, OBS_STYLE
+from core.agents.prompt_templates import (
+    AVAILABLE_EX_MOTIVATIONS,
+    AVAILABLE_ROLES,
+    OBS_STYLE,
+    ROLE_MOTIVATIONS,
+)
 from core.environment.env import AVAILABLE_DEAD_AGENT_FOOD
 from core.genome import AVAILABLE_GENOMES
 from core.utils import ROOT
@@ -57,6 +62,41 @@ class AgentConfig:
         default=True,
         metadata={"help": "Enable inventory system"},
     )
+    role_assignment: str = field(
+        default="none",
+        metadata={
+            "help": (
+                "Role assignment policy for the initial cohort. "
+                "'none' = no roles (baseline). "
+                "'forced_uniform' = round-robin assignment from `role_list` over the initial cohort. "
+                "'free' = beings see the full role menu and self-assign, switching roles over the run. "
+                "Offspring and respawned beings always have role 'none'."
+            ),
+            "choices": ["none", "forced_uniform", "free"],
+        },
+    )
+    role_reprompt_interval: int = field(
+        default=25,
+        metadata={
+            "help": (
+                "Free-assignment only: every N steps a being is explicitly "
+                "re-prompted to reconsider its role. The per-step `role` field "
+                "lets it switch any turn; this nudge forces deliberate review."
+            )
+        },
+    )
+    role_list: List[str] = field(
+        default_factory=lambda: list(ROLE_MOTIVATIONS.keys()),
+        metadata={
+            "help": (
+                "Ordered list of role names to assign round-robin to the initial cohort "
+                "when role_assignment == 'forced_uniform'. Each entry must be a key of "
+                "ROLE_MOTIVATIONS."
+            ),
+            "arg_type": str,
+            "nargs": "+",
+        },
+    )
 
     def __post_init__(self):
         avail_obs_styles = list(OBS_STYLE.keys())
@@ -72,6 +112,16 @@ class AgentConfig:
         assert self.exogenous_motivation in AVAILABLE_EX_MOTIVATIONS, (
             f"Exogenous motivation must be one of {AVAILABLE_EX_MOTIVATIONS}, got {self.exogenous_motivation}"
         )
+
+        assert self.role_assignment in {"none", "forced_uniform", "free"}, (
+            f"role_assignment must be one of {{'none', 'forced_uniform', 'free'}}, "
+            f"got {self.role_assignment}"
+        )
+        for role in self.role_list:
+            assert role in ROLE_MOTIVATIONS, (
+                f"Each entry of role_list must be a key of ROLE_MOTIVATIONS "
+                f"({list(ROLE_MOTIVATIONS.keys())}); got {role}"
+            )
 
 
 @dataclass

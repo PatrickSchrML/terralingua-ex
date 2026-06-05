@@ -35,6 +35,14 @@ class SimulationRunner:
 
         run_cfg = self.params.run
         self.exp_logdir = Path(run_cfg.save_root) / "logs" / run_cfg.exp_name  # type: ignore
+        # Start a non-resume run from a clean directory. The per-agent JSONL
+        # logs (agent_logger), env event log, and token counts are all opened
+        # in append mode, so reusing an exp_name without clearing would
+        # concatenate the previous run's records onto the new ones and the
+        # analyser would read both as one timeline (intake double-counted,
+        # spurious deltas at the seam). Resume runs must keep their history.
+        if not self.resume and self.exp_logdir.exists():
+            shutil.rmtree(self.exp_logdir)
         os.makedirs(self.exp_logdir, exist_ok=True)
         self.checkpointer = CheckpointManager(self.exp_logdir)
 
@@ -113,6 +121,18 @@ class SimulationRunner:
         positions = {"being0": (10, 10), "being1": (12, 10)}
         self.last_spawn_idx = self.params.env.init_agents - 1
 
+        # Forced-role assignment: round-robin over the LLM-driven slice of the
+        # initial cohort. Offspring and respawns always get role "none" (see
+        # docs/adr/0001-role-as-separate-field.md).
+        if self.params.agent.role_assignment == "forced_uniform":
+            llm_tags = [t for t, ty in init_agents.items() if ty == "text"]
+            roles_for_init = {
+                tag: self.params.agent.role_list[i % len(self.params.agent.role_list)]
+                for i, tag in enumerate(llm_tags)
+            }
+        else:
+            roles_for_init = {}
+
         genome_cls = self._get_genome_cls()
         for agent_tag, agent_type in init_agents.items():
             if agent_type == "text":
@@ -127,6 +147,9 @@ class SimulationRunner:
                     food_mechanism=self.params.env.food_mechanism,
                     genome=genome_cls().random(),
                     exogenous_motivation=self.params.agent.exogenous_motivation,
+                    role=roles_for_init.get(agent_tag, "none"),
+                    free_role=self.params.agent.role_assignment == "free",
+                    role_reprompt_interval=self.params.agent.role_reprompt_interval,
                 )
                 self.env.add_agent(
                     agent_tag=agent_tag,
